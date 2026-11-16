@@ -5,7 +5,9 @@
   const root = document.documentElement;
   const lang = root.dataset.lang === 'en' ? 'en' : 'zh';
   window.lfLang = () => lang;
+  window.lfLangLocked = () => root.dataset.langLocked === 'true';
   window.lfSetLang = next => {
+    if (window.lfLangLocked()) return;
     const value = next === 'en' ? 'en' : 'zh';
     const current = root.dataset.lang === 'en' ? 'en' : 'zh';
     if (value === current || root.classList.contains('lang-leaving')) return;
@@ -121,6 +123,40 @@
     [counted('(?:共\\s*)?(\\d+)\\s*个模型'), (_, n) => `${n} model${n === '1' ? '' : 's'}`],
     [counted('(?:共\\s*)?(\\d+)\\s*个任务'), (_, n) => `${n} task${n === '1' ? '' : 's'}`],
     [counted('每\\s*(\\d+)\\s*次'), (_, n) => `Every ${n} run${n === '1' ? '' : 's'}`],
+    // Counters the workspace builds as `${n} <noun>`; same guard as above.
+    ...[
+      ['个节点可展开审计', 'step to audit', 'steps to audit'],
+      ['个节点结果有变化', 'step changed', 'steps changed'],
+      ['个可发送会话', 'available chat', 'available chats'],
+      ['个有执行的单', 'requirement with runs', 'requirements with runs'],
+      ['次运行受影响', 'run affected', 'runs affected'],
+      ['次问题运行', 'problem run', 'problem runs'],
+      ['条问题运行', 'problem run', 'problem runs'],
+      ['条问题线索', 'problem signal', 'problem signals'],
+      ['条分支条件', 'branch condition', 'branch conditions'],
+      ['条执行记录', 'run record', 'run records'],
+      ['个可用模型', 'model available', 'models available'],
+      ['个加入申请', 'join request', 'join requests'],
+      ['个只读工具', 'read-only tool', 'read-only tools'],
+      ['个值得修复', 'worth fixing', 'worth fixing'],
+      ['条未删除', 'not deleted', 'not deleted'],
+      ['条有记录', 'with records', 'with records'],
+      ['个已交付', 'delivered', 'delivered'],
+      ['个未关联', 'not linked', 'not linked'],
+      ['个待升级', 'to upgrade', 'to upgrade'],
+      ['个运行中', 'running', 'running'],
+      ['轮重试', 'retry round', 'retry rounds'],
+      ['个聊天', 'chat', 'chats'],
+      ['个产物', 'output', 'outputs'],
+      ['条门禁', 'gate', 'gates'],
+      ['次失败', 'failure', 'failures'],
+      ['次执行', 'run', 'runs'],
+      ['个失败', 'failed', 'failed'],
+      ['类问题', 'issue type', 'issue types'],
+      ['个问题', 'issue', 'issues'],
+      ['条退化', 'regression', 'regressions'],
+      ['个资产', 'asset', 'assets'],
+    ].map(([noun, one, many]) => [counted(`(?:共\\s*)?(\\d+)\\s*${noun}`), (_, n) => `${n} ${n === '1' ? one : many}`]),
     [/每\s*(\d+)\s*分钟/g, (_, n) => `Every ${n} min`],
   ];
   const patterns = [
@@ -267,6 +303,9 @@
     }
     if (out !== text) {
       for (const [re, rep] of punct) out = out.replace(re, rep);
+      // A count after a sentence prefix ("已选择 2 类问题") is free once the prefix is English.
+      // One inside a typed name still has Chinese beside it, so the guard keeps it.
+      for (const [re, rep] of countedNouns) out = out.replace(re, rep);
       out = out.replace(/:\s*:/g, ':').replace(/ {2,}/g, ' ').replace(/ ([,.:;!?)])/g, '$1').replace(/\( /g, '(');
       if (/^\s/.test(text) === false) out = out.replace(/^\s+/, '');
       if (/\s$/.test(text) === false) out = out.replace(/\s+$/, '');

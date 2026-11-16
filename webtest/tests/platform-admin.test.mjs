@@ -43,7 +43,7 @@ test('platform admin panel loads metrics, searches, filters, grants, revokes, an
   assert.equal(app.evaluate(`state.currentView`), 'agents');
 });
 
-test('platform admin tabs separate all five settings sections and support keyboard navigation', async (t) => {
+test('platform admin tabs separate all six settings sections and support keyboard navigation', async (t) => {
   const app = await loadApp();
   t.after(app.close);
   app.evaluate(`state.currentUser={...state.data.users[0],isGuest:false,isPlatformAdmin:true}`);
@@ -51,6 +51,7 @@ test('platform admin tabs separate all five settings sections and support keyboa
   app.router.get('/api/platform/accounts', { signupEnabled: true, accounts: [1, 2, 3].map((id) => ({ userId: id, loginName: `user${id}`, admin: id === 1, password: true, codeBuddyApiKeyConfigured: false })) });
   app.router.get(/^\/api\/platform\/codebuddy-key/, { configured: true, internetEnvironment: '', models: ['glm-5.1'], updatedBy: 'owner', catalog: [{ id: 'glm-5.1', name: 'GLM-5.1' }, { id: 'kimi-k2.6', name: 'Kimi-K2.6' }] });
   app.router.get('/api/platform/public-url', { source: 'env', value: 'https://loopforge.example.com', envValue: 'https://loopforge.example.com' });
+  app.router.get('/api/platform/language', { language: '' });
   app.evaluate(`renderPlatformAdminPanel()`);
   await settle(8);
   const host = app.document.querySelector('#platformAdminPanel');
@@ -79,9 +80,11 @@ test('platform admin tabs separate all five settings sections and support keyboa
   assert.equal(tab('publicUrl').getAttribute('aria-selected'), 'true');
   assert.equal(app.document.activeElement, tab('publicUrl'));
   arrow('ArrowRight');
+  assert.deepEqual(shown(), ['language']);
+  arrow('ArrowRight');
   assert.deepEqual(shown(), ['accounts'], 'arrow keys wrap around');
   arrow('ArrowLeft');
-  assert.deepEqual(shown(), ['publicUrl'], 'arrow keys wrap back to the final tab');
+  assert.deepEqual(shown(), ['language'], 'arrow keys wrap back to the final tab');
   arrow('ArrowRight');
   arrow('ArrowRight');
   assert.deepEqual(shown(), ['admins']);
@@ -496,4 +499,40 @@ test('platform admins authorize HTTPS and HTTP separately in the Git host trust 
   const plainRevoke = app.router.calls.find(call => call.method === 'DELETE' && call.path === plainPath);
   assert.equal(new Headers(plainRevoke.options.headers).get('If-Match'), '"plain"');
   assert.equal(plainCard.querySelector('[data-http-host-revoke]'), null);
+});
+
+test('platform admins lock the interface language for everyone', async (t) => {
+  const app = await loadApp();
+  t.after(app.close);
+  app.evaluate(`state.currentUser={...state.data.users[0],isGuest:false,isPlatformAdmin:true}`);
+  app.router.get('/api/platform/admins', []);
+  app.router.get('/api/platform/accounts', { signupEnabled: true, accounts: [] });
+  app.router.get(/^\/api\/platform\/codebuddy-key/, { configured: false, models: [], catalog: [] });
+  app.router.get('/api/platform/public-url', { source: 'none', value: '', envValue: '' });
+  app.router.get('/api/platform/git-https-hosts', []);
+  app.router.get('/api/platform/git-http-hosts', []);
+  app.router.get('/api/platform/git-ssh-hosts', []);
+  app.router.get('/api/platform/language', { language: '', updatedBy: 'owner' });
+  app.router.put('/api/platform/language', (call) => ({ language: call.body.language, updatedBy: 'owner' }));
+  app.evaluate(`state.platformTab='language';renderPlatformAdminPanel()`);
+  await settle(8);
+  const card = app.document.querySelector('#platformLanguageCard');
+  const form = card.querySelector('#platformLanguageForm');
+  const radio = (value) => form.querySelector(`input[name="language"][value="${value}"]`);
+  const badge = card.querySelector('[data-language-badge]');
+
+  assert.equal(card.closest('[data-platform-panel]').hidden, false);
+  assert.equal(radio('').checked, true, 'users choose by default');
+  assert.equal(badge.textContent, '由成员切换');
+  assert.ok(badge.classList.contains('is-off'));
+  assert.match(card.querySelector('[data-language-meta]').textContent, /owner/);
+  assert.equal(form.querySelector('button[type="submit"]').disabled, false);
+
+  radio('en').checked = true;
+  form.dispatchEvent(new app.window.Event('submit', { bubbles: true, cancelable: true }));
+  await settle(4);
+  const saves = app.router.calls.filter((call) => call.path === '/api/platform/language' && call.method === 'PUT');
+  assert.deepEqual(saves.map((call) => call.body), [{ language: 'en' }]);
+  assert.equal(badge.textContent, '已锁定英文');
+  assert.ok(badge.classList.contains('is-on'));
 });

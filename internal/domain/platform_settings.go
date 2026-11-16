@@ -18,9 +18,41 @@ type PlatformSettings struct {
 	// the platform puts into links it sends elsewhere: the account binding
 	// link and the write confirmation link of chat Bots, and the run detail
 	// link of notifications. Empty falls back to AGENTFLOW_PUBLIC_URL.
-	PublicURL string    `json:"publicUrl,omitempty"`
-	UpdatedBy string    `json:"updatedBy,omitempty"`
-	UpdatedAt time.Time `json:"updatedAt,omitempty"`
+	PublicURL string `json:"publicUrl,omitempty"`
+	// InterfaceLanguage locks every page to one language and hides the
+	// language switch: "en" or "zh". Empty lets each user switch.
+	InterfaceLanguage string    `json:"interfaceLanguage,omitempty"`
+	UpdatedBy         string    `json:"updatedBy,omitempty"`
+	UpdatedAt         time.Time `json:"updatedAt,omitempty"`
+}
+
+// Interface languages a platform administrator can lock the platform to.
+const (
+	InterfaceLanguageUserChoice = ""
+	InterfaceLanguageEnglish    = "en"
+	InterfaceLanguageChinese    = "zh"
+)
+
+// NormalizeInterfaceLanguage trims and lower-cases a platform interface
+// language and reports whether it is one the platform supports.
+func NormalizeInterfaceLanguage(raw string) (string, bool) {
+	switch lang := strings.ToLower(strings.TrimSpace(raw)); lang {
+	case InterfaceLanguageUserChoice, InterfaceLanguageEnglish, InterfaceLanguageChinese:
+		return lang, true
+	default:
+		return "", false
+	}
+}
+
+// LockedInterfaceLanguage returns the language every page must use, or ""
+// when users choose. A stored value the platform does not support never
+// locks the interface.
+func (s PlatformSettings) LockedInterfaceLanguage() string {
+	lang, ok := NormalizeInterfaceLanguage(s.InterfaceLanguage)
+	if !ok {
+		return InterfaceLanguageUserChoice
+	}
+	return lang
 }
 
 // PublicURLMaxLen bounds the stored address.

@@ -2,6 +2,11 @@
 
 Platform releases use `vX.Y.Z` tags and publish `ghcr.io/tencent/loopforge`. LoopForge Local packages use `local-vX.Y.Z` tags and are published by manually running the `release-local` workflow.
 
+## Unreleased
+
+- English mode covers the workspace and sign-in pages that still showed Chinese, including the Claude Code, Codex and other model credential settings, observability, the skill hub, asset evolution, bots, projects, the project wizard, notifications, approvals and shared schedules. Step, page and list counters, the date picker's weekday headers and skill hub counts (1.2K / 3.4M) switch language in code instead of being stitched together from fragments. A new test fails when a Chinese string on these pages has no English translation. The `chatbot/` app and the bot-binding page still have no English mode.
+- Platform administrators can lock the interface language for everyone under 平台管理 → 界面语言: let each member switch (the default, unchanged behavior), always English, or always Chinese. A locked language applies before the page paints on the workspace and the sign-in page, overrides each browser's saved choice, and hides the language switch on both. The setting is stored as `interfaceLanguage` in the existing platform settings, next to the public URL, so no migration is needed and saving either setting keeps the other. `GET /platform-language.js` exposes only the language value to every visitor; reading or changing the setting through `/api/platform/language` requires a platform administrator, and browser writes must be same-origin.
+
 ## 0.4.3 — LOOP orchestration, execution machines and asset evolution
 
 ### Platform

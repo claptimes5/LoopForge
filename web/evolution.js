@@ -1192,7 +1192,7 @@ function evoStagePanelHTML(p,k){
       if(p.status==='released'||p.status==='rolled_back')return '<div class="kb-line-note">这次没有试用，回放通过后直接发布了。</div>';
       return '<div class="kb-line-note">没有进行试用。</div>';
     case 'release':
-      return `<p class="evo-panel-lead">${p.releasedVersion?`新正文已写入资产，记为不可变版本 <b class="mono">v${p.releasedVersion}</b>，之后的运行都会使用它。`:'还没有发布。'}</p>${p.decidedAt?`<p class="evo-panel-meta">${relativeTime(p.decidedAt)}${p.decidedBy?'由人工':'由系统'}处理</p>`:''}${p.decisionNote?`${kbCaption('处理备注')}<p class="evo-rationale">${escapeHTML(p.decisionNote)}</p>`:''}`;
+      return `<p class="evo-panel-lead">${p.releasedVersion?`新正文已写入资产，记为不可变版本 <b class="mono">v${p.releasedVersion}</b>，之后的运行都会使用它。`:'还没有发布。'}</p>${p.decidedAt?`<p class="evo-panel-meta">${relativeTime(p.decidedAt)}${p.decidedBy?lfT('由人工处理',' · handled by a person'):lfT('由系统处理',' · handled by the system')}</p>`:''}${p.decisionNote?`${kbCaption('处理备注')}<p class="evo-rationale">${escapeHTML(p.decisionNote)}</p>`:''}`;
     case 'watch':
       return p.watch?evoWatchHTML(p.watch)+(p.status==='released'&&evo.modal?.proposalId===p.id?evoReviewTrafficHTML(p):''):'<div class="kb-line-note">没有发布后观察记录。</div>';
   }
